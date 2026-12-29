@@ -1,0 +1,13 @@
+node_modules/
+dist/
+apps/web/dist/
+apps/extension/dist/
+apps/extension/*.zip
+*.tsbuildinfo
+.DS_Store
+coverage/
+.vite/
+playwright-report/
+test-results/
+*.tgz
+.tmp-pack/

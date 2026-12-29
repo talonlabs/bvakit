@@ -1,0 +1,25 @@
+{
+  "name": "@talonlabs/bvakit",
+  "version": "0.1.0",
+  "description": "CLI and local stdio MCP server for bvakit QA test-data matrices",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "bvakit": "./dist/cli.js"
+  },
+  "main": "./dist/cli.js",
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@talonlabs/bvakit-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2"
+  }
+}

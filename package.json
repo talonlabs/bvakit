@@ -1,0 +1,31 @@
+{
+  "name": "bvakit-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QA-first equivalence class, boundary value, negative case and seedable test data factory",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "pnpm --filter @talonlabs/bvakit-core build && tsc -p packages/core/tsconfig.json --noEmit --pretty false && tsc -p packages/cli/tsconfig.json --noEmit --pretty false && tsc -p apps/web/tsconfig.json --noEmit --pretty false && tsc -p apps/extension/tsconfig.json --noEmit --pretty false",
+    "build": "pnpm --filter @talonlabs/bvakit-core build && pnpm --filter @talonlabs/bvakit build && pnpm --filter @talonlabs/bvakit-web build && node scripts/check-bundle-size.mjs",
+    "build:extension": "pnpm --filter @talonlabs/bvakit-core build && pnpm --filter @talonlabs/bvakit-extension build",
+    "test": "pnpm build && pnpm run build:extension && node --test tests/unit/*.test.mjs",
+    "test:e2e": "pnpm --filter @talonlabs/bvakit-web build && pnpm run build:extension && node tests/e2e/web.e2e.mjs && node tests/e2e/extension-fill.e2e.mjs",
+    "check:pack": "pnpm build && node scripts/check-pack.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@biomejs/biome", "esbuild"]
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@types/node": "22.10.2",
+    "playwright": "1.49.1",
+    "typescript": "5.7.2",
+    "vite": "6.0.6"
+  }
+}

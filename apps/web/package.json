@@ -1,0 +1,20 @@
+{
+  "name": "@talonlabs/bvakit-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static browser UI for bvakit matrices",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node ../../scripts/generate-icons.mjs && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@talonlabs/bvakit-core": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "6.0.6"
+  }
+}
