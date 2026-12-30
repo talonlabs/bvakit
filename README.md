@@ -10,6 +10,18 @@
 - MIT License · Node.js >= 20 · TypeScript strict · pnpm workspace
 - `packages/core` has **0 runtime dependencies**
 
+## Try it
+
+[Open the live Web PWA](https://talonlabs.github.io/bvakit/) · [npm](https://www.npmjs.com/package/@talonlabs/bvakit)
+
+Run the published CLI:
+
+~~~bash
+npx --yes bvakit@0.1.0 idcard --seed 42 --format json
+~~~
+
+在线试用：[bvakit Web PWA](https://talonlabs.github.io/bvakit/)
+
 ## Packages
 
 | Package | Role |
@@ -187,3 +199,13 @@ MIT © Talon Labs Contributors
 The source code and documentation in this repository are licensed under the MIT License. The **Talon Labs** name, logos, and brand visual assets are reserved. They may not be used to imply official endorsement or for unauthorized commercial promotion. Ordinary linking and attribution are welcome.
 
 本仓库的源代码与文档以 MIT 许可证授权。**Talon Labs** 名称、标识与品牌视觉资产予以保留，不得用于暗示官方背书或未经授权的商业推广。欢迎正常链接与署名引用。
+
+---
+
+## Part of Talon Labs
+
+Deterministic QA & Verification Infrastructure for Software and AI Agents.
+
+[RIFT](https://github.com/talonlabs/rift) | [VTB](https://github.com/talonlabs/vtb-middleware) | [TraceProof](https://github.com/talonlabs/traceproof)
+
+[All Talon Labs projects](https://github.com/talonlabs) | [X](https://x.com/TalonLabsx) | [Juejin](https://juejin.cn/user/3198905484062489)
