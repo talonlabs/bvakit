@@ -47,6 +47,20 @@ pnpm build
 pnpm test
 ```
 
+## Usage demos
+
+Runnable demos live in [`examples/`](examples/README.md). They cover CLI generation for a China domestic domain and a global domain, seeded reproducibility, Playwright / CSV / SQL export, the offline PWA, and the Chrome / Edge extension. All values are synthetic.
+
+用法演示见 [`examples/`](examples/README.md)。
+
+```bash
+pnpm install
+pnpm exec playwright install chromium
+pnpm build
+pnpm run build:extension
+node examples/run-all.mjs
+```
+
 ## CLI
 
 ```bash

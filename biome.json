@@ -43,7 +43,9 @@
       "**/node_modules/**",
       "apps/web/dist/**",
       "apps/extension/dist/**",
-      "coverage/**"
+      "coverage/**",
+      "examples/**/out/**",
+      "examples/.tmp/**"
     ]
   }
 }

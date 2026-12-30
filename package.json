@@ -16,7 +16,8 @@
     "build:extension": "pnpm --filter @talonlabs/bvakit-core build && pnpm --filter @talonlabs/bvakit-extension build",
     "test": "pnpm build && pnpm run build:extension && node --test tests/unit/*.test.mjs",
     "test:e2e": "pnpm --filter @talonlabs/bvakit-web build && pnpm run build:extension && node tests/e2e/web.e2e.mjs && node tests/e2e/extension-fill.e2e.mjs",
-    "check:pack": "pnpm build && node scripts/check-pack.mjs"
+    "check:pack": "pnpm build && node scripts/check-pack.mjs",
+    "demo": "node examples/run-all.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["@biomejs/biome", "esbuild"]
