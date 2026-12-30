@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import test from "node:test";
 import { repoRoot } from "./helpers.mjs";
 
@@ -44,6 +53,61 @@ function commitAll(root) {
 
 function runExport(root, dest) {
   return spawnSync(process.execPath, [exporter, dest, "--root", root], { encoding: "utf8" });
+}
+
+const COPY_SKIP_DIR_NAMES = new Set([
+  "node_modules",
+  "dist",
+  ".git",
+  "coverage",
+  ".vite",
+  "playwright-report",
+  "test-results",
+  ".tmp-pack",
+]);
+
+function shouldSkipCopy(relPath) {
+  const parts = relPath.split(sep).filter((part) => part.length > 0);
+  if (parts.some((part) => COPY_SKIP_DIR_NAMES.has(part))) {
+    return true;
+  }
+  if (parts[0] === "examples" && parts.includes(".tmp")) {
+    return true;
+  }
+  if (parts[0] === "examples" && parts.includes("out")) {
+    return true;
+  }
+  const base = parts[parts.length - 1] ?? "";
+  if (base === ".DS_Store" || base.endsWith(".tsbuildinfo") || base.endsWith(".tgz")) {
+    return true;
+  }
+  return parts[0] === "apps" && parts[1] === "extension" && base.endsWith(".zip");
+}
+
+function isOwnGitWorkTree(root) {
+  const toplevel = spawnSync("git", ["-C", root, "rev-parse", "--show-toplevel"], {
+    encoding: "utf8",
+  });
+  if (toplevel.status !== 0) {
+    return false;
+  }
+  try {
+    return realpathSync(toplevel.stdout.trim()) === realpathSync(root);
+  } catch {
+    return false;
+  }
+}
+
+function copyRepoContents(src, dest) {
+  for (const name of readdirSync(src)) {
+    if (shouldSkipCopy(name)) {
+      continue;
+    }
+    cpSync(join(src, name), join(dest, name), {
+      recursive: true,
+      filter: (source) => !shouldSkipCopy(relative(src, source)),
+    });
+  }
 }
 
 test("export-public copies tracked files and skips untracked files", () => {
@@ -96,7 +160,22 @@ test("export-public rejects a secret in a filename and redacts it", () => {
 test("export-public succeeds on the real repository root", () => {
   withTempDirs((makeTemp) => {
     const dest = makeTemp("bvakit-self-export-");
-    const result = spawnSync(process.execPath, [exporter, dest], { encoding: "utf8" });
+    if (isOwnGitWorkTree(repoRoot)) {
+      const result = spawnSync(process.execPath, [exporter, dest], { encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /export-public ok/);
+      return;
+    }
+
+    const tempRoot = makeTemp("bvakit-self-export-src-");
+    copyRepoContents(repoRoot, tempRoot);
+    const init = spawnSync("git", ["init"], { cwd: tempRoot, encoding: "utf8" });
+    assert.equal(init.status, 0, init.stderr);
+    const add = spawnSync("git", ["add", "-A"], { cwd: tempRoot, encoding: "utf8" });
+    assert.equal(add.status, 0, add.stderr);
+    const result = spawnSync(process.execPath, [exporter, dest, "--root", tempRoot], {
+      encoding: "utf8",
+    });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /export-public ok/);
   });
