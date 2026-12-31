@@ -25,7 +25,7 @@ const matrix = JSON.parse(source.slice(jsonStart, jsonEnd + 1));
 
 assert(matrix.domain === "idcard", `expected idcard fixture, got ${matrix.domain}`);
 assert(matrix.seed === 42, `expected seed 42, got ${matrix.seed}`);
-assert(matrix.cases.length === 15, `expected 15 cases, got ${matrix.cases.length}`);
+assert(matrix.cases.length === 22, `expected 22 cases, got ${matrix.cases.length}`);
 
 let checked = 0;
 for (const row of matrix.cases) {

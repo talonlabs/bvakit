@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "bvakit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "QA boundary-value filler for Chrome and Edge. 100% local, zero network.",
   "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
   "background": {

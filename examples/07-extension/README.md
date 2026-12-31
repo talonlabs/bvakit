@@ -24,7 +24,7 @@ The automated check needs Playwright Chromium. `pnpm install` does not download 
 5. Click the **身份证** field, then either:
    - Open the toolbar popup, keep seed `42` / asOf `2026-12-29`, and click **填入焦点框** on `idcard-001`, or
    - Right-click the field and choose **bvakit 填入边界值 / Fill Boundary Value → 身份证 → 合法18位**.
-6. Optional: click **一键智能填表 · 合法**. The extension matches labels such as 身份证, 手机号, 银行卡, and 邮箱, then fills one valid synthetic value per field.
+6. Optional: choose **Valid**, **Boundary**, or **Invalid**, then click **Fill Form**. The extension matches labels such as 身份证, 手机号, 银行卡, and 邮箱, fills generic text/date/number/password fields, and can save that mapping as a named preset.
 
 Automated check:
 
@@ -43,7 +43,7 @@ node examples/07-extension/run.mjs
 `run.mjs` does not exercise:
 
 - Clicking the toolbar icon
-- Clicking **填入焦点框** or **一键智能填表**
+- Clicking **填入焦点框** or **Fill Form**
 - The context menu **bvakit 填入边界值 / Fill Boundary Value**
 
 Those actions need a user gesture so Chrome grants `activeTab` on the form page. Playwright can open the popup document, but it cannot complete that gesture-gated fill. Use the manual steps above for the real popup and context-menu path.
@@ -54,7 +54,7 @@ Manual path:
 
 - The popup lists **中国国内** domains and, with default seed `42`, shows `idcard-001` = `44010619900512507X`.
 - Filling **身份证** from the popup or context menu writes that synthetic 18-digit value and fires `input` + `change`.
-- Smart fill writes synthetic values into 身份证 / 手机号 / 银行卡 / 邮箱.
+- **Fill Form** writes synthetic values into 身份证 / 手机号 / 银行卡 / 邮箱 using the selected mode.
 
 Automated path:
 

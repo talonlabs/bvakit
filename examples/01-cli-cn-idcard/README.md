@@ -19,7 +19,7 @@ node examples/01-cli-cn-idcard/run.mjs
 
 ## Expected result
 
-- JSON `domain` is `idcard`, `seed` is `42`, `asOf` is `2026-12-29`, and there are **15** cases, all tagged `region: "cn"`.
+- JSON `domain` is `idcard`, `seed` is `42`, `asOf` is `2026-12-29`, and there are **22** cases, all tagged `region: "cn"`.
 - `idcard-001` is the valid male 18-digit value `44010619900512507X`.
 - Age gates locked to `asOf`:
   - `idcard-004` one day before the 18th birthday: `440106200812307916`

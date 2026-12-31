@@ -83,6 +83,9 @@ export type ValidatorName = (typeof VALIDATORS)[number];
 
 export type CaseCategory = "valid" | "boundary" | "invalid" | "security";
 
+export const GENERATE_MODES = ["valid", "boundary", "invalid", "matrix"] as const;
+export type GenerateMode = (typeof GENERATE_MODES)[number];
+
 export type MatrixFormat = "table" | "json" | "csv" | "sql" | "playwright";
 
 export interface MatrixCase {
@@ -96,14 +99,19 @@ export interface MatrixCase {
   ruleRef: string;
   tags: string[];
   meta: Record<string, unknown>;
+  caseId?: string;
+  mode?: Exclude<GenerateMode, "matrix">;
+  expectValid?: boolean;
+  reason?: string;
 }
 
 export interface MatrixOutput {
-  domain: DomainName | "all";
+  domain: DomainName | "all" | "form-killer";
   seed: number;
   asOf: string;
   generatedAt: string;
   region?: Region;
+  mode?: GenerateMode;
   cases: MatrixCase[];
 }
 
@@ -112,6 +120,7 @@ export interface GenerateOptions {
   asOf?: string;
   only?: CaseCategory[];
   region?: Region;
+  mode?: GenerateMode;
 }
 
 export interface FormatOptions {
@@ -157,6 +166,10 @@ export function isDomainName(value: string): value is DomainName {
 
 export function isValidatorName(value: string): value is ValidatorName {
   return (VALIDATORS as readonly string[]).includes(value);
+}
+
+export function isGenerateMode(value: string): value is GenerateMode {
+  return (GENERATE_MODES as readonly string[]).includes(value);
 }
 
 function aliasKeys(value: string): string[] {

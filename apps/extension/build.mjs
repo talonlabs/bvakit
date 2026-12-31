@@ -17,7 +17,7 @@ import * as esbuild from "esbuild";
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(appRoot, "..", "..");
 const dist = join(appRoot, "dist");
-const zipPath = join(appRoot, "bvakit-extension-v0.1.0.zip");
+const zipPath = join(appRoot, "bvakit-extension-v0.2.0.zip");
 
 function run(command, args, cwd = repoRoot) {
   const result = spawnSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });

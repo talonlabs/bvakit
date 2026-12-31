@@ -27,8 +27,8 @@ const temp = mkdtempSync(join(tmpdir(), "bvakit-pack-"));
 try {
   run("pnpm", ["--filter", "@talonlabs/bvakit-core", "pack", "--pack-destination", temp]);
   run("pnpm", ["--filter", "@talonlabs/bvakit", "pack", "--pack-destination", temp]);
-  const coreTgz = join(temp, "talonlabs-bvakit-core-0.1.0.tgz");
-  const cliTgz = join(temp, "talonlabs-bvakit-0.1.0.tgz");
+  const coreTgz = join(temp, "talonlabs-bvakit-core-0.2.0.tgz");
+  const cliTgz = join(temp, "talonlabs-bvakit-0.2.0.tgz");
   writeFileSync(
     join(temp, "package.json"),
     JSON.stringify({ name: "bvakit-pack-smoke", private: true, type: "module" }, null, 2),

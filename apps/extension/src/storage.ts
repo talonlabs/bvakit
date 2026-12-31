@@ -1,4 +1,6 @@
 import { DEFAULT_AS_OF, DEFAULT_SEED, type DomainName, type Region } from "@talonlabs/bvakit-core";
+import { type FillMode, isFillMode } from "./plan-fill.js";
+import type { KeyValueStore } from "./presets.js";
 
 export interface PopupState {
   seed: number;
@@ -6,6 +8,7 @@ export interface PopupState {
   region: Region;
   domain: DomainName;
   category: "all" | "valid" | "boundary" | "invalid" | "security";
+  fillMode: FillMode;
 }
 
 export const DEFAULT_POPUP_STATE: PopupState = {
@@ -14,13 +17,51 @@ export const DEFAULT_POPUP_STATE: PopupState = {
   region: "cn",
   domain: "idcard",
   category: "all",
+  fillMode: "valid",
 };
 
 const STORAGE_KEY = "bvakitPopupState";
+const memory = new Map<string, unknown>();
+
+const memoryStore: KeyValueStore = {
+  async get(key) {
+    return memory.get(key);
+  },
+  async set(key, value) {
+    memory.set(key, value);
+  },
+};
+
+export function getExtensionStore(): KeyValueStore {
+  const chromeApi = (
+    globalThis as {
+      chrome?: {
+        storage?: {
+          local?: {
+            get(keys: string): Promise<Record<string, unknown>>;
+            set(items: Record<string, unknown>): Promise<void>;
+          };
+        };
+      };
+    }
+  ).chrome;
+  const local = chromeApi?.storage?.local;
+  if (!local) {
+    return memoryStore;
+  }
+  return {
+    async get(key) {
+      const stored = await local.get(key);
+      return stored[key];
+    },
+    async set(key, value) {
+      await local.set({ [key]: value });
+    },
+  };
+}
 
 export async function loadPopupState(): Promise<PopupState> {
-  const stored = await chrome.storage.local.get(STORAGE_KEY);
-  const raw = stored[STORAGE_KEY];
+  const raw = await getExtensionStore().get(STORAGE_KEY);
   if (!raw || typeof raw !== "object") {
     return { ...DEFAULT_POPUP_STATE };
   }
@@ -44,9 +85,10 @@ export async function loadPopupState(): Promise<PopupState> {
       value.category === "all"
         ? value.category
         : "all",
+    fillMode: isFillMode(value.fillMode) ? value.fillMode : "valid",
   };
 }
 
 export async function savePopupState(state: PopupState): Promise<void> {
-  await chrome.storage.local.set({ [STORAGE_KEY]: state });
+  await getExtensionStore().set(STORAGE_KEY, state);
 }

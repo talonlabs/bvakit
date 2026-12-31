@@ -278,6 +278,86 @@ export function generateIdCardMatrix(rng: SeededRng, asOf: string): MatrixCase[]
     ),
   ];
 
+  const newbornBirth = birthDateTurningAgeOn(asOfDate, 0) ?? asOfDate;
+  const centenarianBirth =
+    birthDateTurningAgeOn(asOfDate, 100) ?? findBirthDateTurningAgeNear(asOfDate, 100, -1).birth;
+  const newborn = compose18(area, newbornBirth, oddSeq(rng));
+  const centenarian = compose18(area, centenarianBirth, evenSeq(rng));
+  const edgeRegion = compose18("810000", { year: 1991, month: 7, day: 1 }, oddSeq(rng));
+  const valid18 = compose18(area, { year: 1993, month: 4, day: 9 }, "021");
+  const month13Body = "11010119901301011";
+  const month13 = `${month13Body}${idCardCheckDigit(month13Body)}`;
+
+  cases.push(
+    makeCase(
+      "idcard",
+      16,
+      "boundary",
+      "Age 0 newborn locked to asOf",
+      newborn,
+      true,
+      "GB 11643-1999",
+      ["age-0", "as-of"],
+      { asOf, birth: formatIsoDate(newbornBirth) },
+    ),
+    makeCase(
+      "idcard",
+      17,
+      "boundary",
+      "Age 100+ locked to asOf",
+      centenarian,
+      true,
+      "GB 11643-1999",
+      ["age-100", "as-of"],
+      { asOf, birth: formatIsoDate(centenarianBirth) },
+    ),
+    makeCase(
+      "idcard",
+      18,
+      "boundary",
+      "Edge region code 810000",
+      edgeRegion,
+      true,
+      "GB 11643-1999",
+      ["edge-region"],
+      { area: "810000" },
+    ),
+    makeCase(
+      "idcard",
+      19,
+      "invalid",
+      "Wrong length 17",
+      valid18.slice(0, 17),
+      false,
+      "GB 11643-1999",
+      ["length"],
+    ),
+    makeCase("idcard", 20, "invalid", "Wrong length 19", `${valid18}0`, false, "GB 11643-1999", [
+      "length",
+    ]),
+    makeCase(
+      "idcard",
+      21,
+      "invalid",
+      "Non-digit body",
+      `${valid18.slice(0, 16)}A${valid18.slice(17)}`,
+      false,
+      "GB 11643-1999",
+      ["charset"],
+    ),
+    makeCase(
+      "idcard",
+      22,
+      "invalid",
+      "Impossible month 13",
+      month13,
+      false,
+      "GB 11643-1999",
+      ["invalid-date", "month-13"],
+      { birth: "19901301" },
+    ),
+  );
+
   return cases;
 }
 

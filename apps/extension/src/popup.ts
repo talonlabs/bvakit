@@ -13,9 +13,20 @@ import {
   collectVisibleFields,
   fillActiveElement,
 } from "./inject.js";
-import { matchFieldDomain } from "./match-field.js";
-import { type FillMode, pickCaseForMode } from "./plan-fill.js";
-import { type PopupState, loadPopupState, savePopupState } from "./storage.js";
+import {
+  type DetectedFieldMapping,
+  type FillMode,
+  detectFieldMapping,
+  planFormFill,
+} from "./plan-fill.js";
+import {
+  type FormPreset,
+  createPreset,
+  deletePreset,
+  loadPresets,
+  upsertPreset,
+} from "./presets.js";
+import { type PopupState, getExtensionStore, loadPopupState, savePopupState } from "./storage.js";
 
 const REGION_TABS: Array<{ id: Region; label: string }> = [
   { id: "cn", label: "中国国内" },
@@ -29,6 +40,12 @@ const CATEGORY_TABS: Array<{ id: PopupState["category"]; label: string }> = [
   { id: "boundary", label: "边界" },
   { id: "invalid", label: "反例" },
   { id: "security", label: "安全" },
+];
+
+const FILL_MODES: Array<{ id: FillMode; label: string }> = [
+  { id: "valid", label: "Valid (合法值)" },
+  { id: "boundary", label: "Boundary (边界超长)" },
+  { id: "invalid", label: "Invalid (逆向异常)" },
 ];
 
 function escapeHtml(value: string): string {
@@ -58,6 +75,27 @@ async function fillFocused(value: string): Promise<boolean> {
   return results[0]?.result === true;
 }
 
+async function collectActiveFields(): Promise<CollectedField[]> {
+  const tabId = await activeTabId();
+  const collected = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: collectVisibleFields,
+  });
+  return (Array.isArray(collected[0]?.result) ? collected[0].result : []) as CollectedField[];
+}
+
+async function applyAssignments(
+  assignments: Array<{ index: number; value: string }>,
+): Promise<number> {
+  const tabId = await activeTabId();
+  const filled = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: applySmartFill,
+    args: [assignments],
+  });
+  return typeof filled[0]?.result === "number" ? filled[0].result : 0;
+}
+
 async function copyText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value);
 }
@@ -74,7 +112,9 @@ async function mount(): Promise<void> {
   if (!root) {
     return;
   }
+  const store = getExtensionStore();
   const state = await loadPopupState();
+  let presets = await loadPresets(store);
   if (!domainsForRegion(state.region).includes(state.domain)) {
     state.domain = domainsForRegion(state.region)[0] ?? "idcard";
   }
@@ -90,6 +130,17 @@ async function mount(): Promise<void> {
     await savePopupState(state);
   };
 
+  const fillForm = async (mapping?: DetectedFieldMapping[]): Promise<number> => {
+    const fields = await collectActiveFields();
+    const plans = planFormFill(
+      fields,
+      state.fillMode,
+      { seed: state.seed, asOf: state.asOf },
+      mapping,
+    );
+    return applyAssignments(plans.map((item) => ({ index: item.index, value: item.value })));
+  };
+
   const render = (): void => {
     const matrix = generateMatrix(state.domain, { seed: state.seed, asOf: state.asOf });
     const rows = visibleCases(matrix.cases, state.category);
@@ -97,13 +148,44 @@ async function mount(): Promise<void> {
     root.innerHTML = `
       <header>
         <h1>bvakit</h1>
-        <p>右键或弹窗填入边界值 · 仅当前标签页 · 零网络</p>
+        <p>Right-click or popup fill · current tab only · zero network</p>
       </header>
       <div class="toolbar">
         <label>Seed <input id="seed" type="number" value="${state.seed}" /></label>
         <button id="random-seed" type="button">Random Seed</button>
         <label>asOf <input id="asof" type="date" value="${state.asOf}" /></label>
       </div>
+      <div class="mode-switch" role="group" aria-label="Fill mode">
+        ${FILL_MODES.map(
+          (item) =>
+            `<button class="pill ${state.fillMode === item.id ? "active" : ""}" data-mode="${item.id}" type="button">${item.label}</button>`,
+        ).join("")}
+      </div>
+      <div class="smart">
+        <button class="primary" id="fill-form" data-fill-form="${state.fillMode}" data-smart="${state.fillMode}" type="button">Fill Form</button>
+      </div>
+      <section class="presets">
+        <label>Saved presets
+          <input id="preset-name" type="text" maxlength="64" placeholder="Preset name" />
+        </label>
+        <button id="save-preset" type="button">Save preset</button>
+        <div id="preset-list">
+          ${
+            presets.length === 0
+              ? `<p class="meta">No saved presets yet.</p>`
+              : presets
+                  .map(
+                    (preset) => `<article class="preset">
+                      <div>${escapeHtml(preset.name)}</div>
+                      <div class="meta">${escapeHtml(preset.mode)} · seed ${preset.seed} · ${preset.fields.length} fields</div>
+                      <button data-apply-preset="${escapeHtml(preset.id)}" type="button">Apply</button>
+                      <button data-delete-preset="${escapeHtml(preset.id)}" type="button">Delete</button>
+                    </article>`,
+                  )
+                  .join("")
+          }
+        </div>
+      </section>
       <div class="tabs">
         ${REGION_TABS.map(
           (item) =>
@@ -126,11 +208,6 @@ async function mount(): Promise<void> {
             `<button class="pill ${state.category === item.id ? "active" : ""}" data-cat="${item.id}" type="button">${item.label}</button>`,
         ).join("")}
       </div>
-      <div class="smart">
-        <button class="primary" data-smart="valid" type="button">一键智能填表 · 合法</button>
-        <button data-smart="boundary" type="button">边界</button>
-        <button data-smart="invalid" type="button">反例</button>
-      </div>
       <div id="cases">
         ${rows
           .map(
@@ -145,7 +222,7 @@ async function mount(): Promise<void> {
           .join("")}
       </div>
       <div class="status" id="status"></div>
-      <footer>100% 本地计算 · 零后端请求 · 零真实个人信息</footer>
+      <footer>100% local compute · zero backend requests · zero real personal data</footer>
     `;
 
     root.querySelector("#random-seed")?.addEventListener("click", () => {
@@ -163,6 +240,58 @@ async function mount(): Promise<void> {
       const input = event.target as HTMLInputElement;
       state.asOf = input.value || state.asOf;
       void persist().then(render);
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset["mode"];
+        if (mode === "valid" || mode === "boundary" || mode === "invalid") {
+          state.fillMode = mode;
+          void persist().then(render);
+        }
+      });
+    });
+    root.querySelector("#fill-form")?.addEventListener("click", async () => {
+      const count = await fillForm();
+      setStatus(`Filled ${count} fields in ${state.fillMode} mode`);
+    });
+    root.querySelector("#save-preset")?.addEventListener("click", async () => {
+      const input = root.querySelector<HTMLInputElement>("#preset-name");
+      const name = input?.value ?? "";
+      try {
+        const fields = await collectActiveFields();
+        const preset = createPreset({
+          name,
+          mode: state.fillMode,
+          seed: state.seed,
+          asOf: state.asOf,
+          fields: detectFieldMapping(fields),
+        });
+        presets = await upsertPreset(store, preset);
+        render();
+        setStatus(`Saved preset ${preset.name}`);
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Unable to save preset");
+      }
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-apply-preset]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const preset = presets.find((item) => item.id === button.dataset["applyPreset"]);
+        if (!preset) {
+          return;
+        }
+        await applyPreset(preset);
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-delete-preset]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset["deletePreset"];
+        if (!id) {
+          return;
+        }
+        presets = await deletePreset(store, id);
+        render();
+        setStatus("Deleted preset");
+      });
     });
     root.querySelectorAll<HTMLButtonElement>("[data-region]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -192,7 +321,7 @@ async function mount(): Promise<void> {
           return;
         }
         await copyText(item.value);
-        setStatus(`已复制 ${item.id}`);
+        setStatus(`Copied ${item.id}`);
       });
     });
     root.querySelectorAll<HTMLButtonElement>("[data-fill]").forEach((button) => {
@@ -202,46 +331,19 @@ async function mount(): Promise<void> {
           return;
         }
         const ok = await fillFocused(item.value);
-        setStatus(ok ? `已填入 ${item.id}` : "当前页没有可填入的焦点框");
+        setStatus(ok ? `Filled ${item.id}` : "No focused field on the current page");
       });
     });
-    root.querySelectorAll<HTMLButtonElement>("[data-smart]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const mode = button.dataset["smart"] as FillMode;
-        const tabId = await activeTabId();
-        const collected = await chrome.scripting.executeScript({
-          target: { tabId },
-          func: collectVisibleFields,
-        });
-        const fields = (
-          Array.isArray(collected[0]?.result) ? collected[0].result : []
-        ) as CollectedField[];
-        const assignments: Array<{ index: number; value: string }> = [];
-        for (let index = 0; index < fields.length; index += 1) {
-          const meta = fields[index];
-          if (!meta) {
-            continue;
-          }
-          const domain = matchFieldDomain(meta);
-          if (!domain) {
-            continue;
-          }
-          try {
-            const picked = pickCaseForMode(domain, mode, { seed: state.seed, asOf: state.asOf });
-            assignments.push({ index, value: picked.value });
-          } catch {
-            // Domain has no cases for this mode.
-          }
-        }
-        const filled = await chrome.scripting.executeScript({
-          target: { tabId },
-          func: applySmartFill,
-          args: [assignments],
-        });
-        const count = typeof filled[0]?.result === "number" ? filled[0].result : 0;
-        setStatus(`已填入 ${count} 个字段`);
-      });
-    });
+  };
+
+  const applyPreset = async (preset: FormPreset): Promise<void> => {
+    state.fillMode = preset.mode;
+    state.seed = preset.seed;
+    state.asOf = preset.asOf;
+    await persist();
+    const count = await fillForm(preset.fields);
+    render();
+    setStatus(`Applied preset ${preset.name} to ${count} fields`);
   };
 
   render();

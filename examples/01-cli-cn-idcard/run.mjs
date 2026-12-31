@@ -9,7 +9,7 @@ const matrix = JSON.parse(generated.stdout);
 assert(matrix.domain === "idcard", `expected domain idcard, got ${matrix.domain}`);
 assert(matrix.seed === 42, `expected seed 42, got ${matrix.seed}`);
 assert(matrix.asOf === "2026-12-29", `expected asOf 2026-12-29, got ${matrix.asOf}`);
-assert(matrix.cases.length === 15, `expected 15 idcard cases, got ${matrix.cases.length}`);
+assert(matrix.cases.length === 22, `expected 22 idcard cases, got ${matrix.cases.length}`);
 assert(
   matrix.cases.every((item) => item.region === "cn"),
   "every idcard case should be tagged region=cn",

@@ -130,6 +130,17 @@ export function generateUsccMatrix(rng: SeededRng): MatrixCase[] {
       "GB 32100-2015",
       ["length"],
     ),
+    makeCase(
+      "uscc",
+      13,
+      "boundary",
+      "Edge region code 650000",
+      issue("91650000", rng),
+      true,
+      "GB 32100-2015",
+      ["edge-region"],
+      { region: "650000" },
+    ),
   ];
 }
 

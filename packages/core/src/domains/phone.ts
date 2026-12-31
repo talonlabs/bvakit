@@ -193,6 +193,37 @@ export function generatePhoneMatrix(rng: SeededRng): MatrixCase[] {
       "MIIT numbering plan",
       ["charset"],
     ),
+    makeCase(
+      "phone",
+      16,
+      "boundary",
+      "Boundary valid prefix 199",
+      mobile("199", rng),
+      true,
+      "MIIT numbering plan",
+      ["prefix-edge", "199"],
+      { carrier: "CTCC" },
+    ),
+    makeCase(
+      "phone",
+      17,
+      "invalid",
+      "Invalid prefix 10x",
+      `10${rng.digits(9)}`,
+      false,
+      "MIIT numbering plan",
+      ["prefix", "10x"],
+    ),
+    makeCase(
+      "phone",
+      18,
+      "invalid",
+      "Invalid prefix 12x",
+      `12${rng.digits(9)}`,
+      false,
+      "MIIT numbering plan",
+      ["prefix", "12x"],
+    ),
   ];
 }
 

@@ -16,6 +16,7 @@ import { formatJson } from "./formatters/json.js";
 import { formatPlaywright } from "./formatters/playwright.js";
 import { formatSql } from "./formatters/sql.js";
 import { formatTable } from "./formatters/table.js";
+import { applyGenerateMode } from "./mode.js";
 import { createRng, hashSeed } from "./prng.js";
 import {
   type BatchOutput,
@@ -26,6 +27,7 @@ import {
   DOMAINS,
   type DomainName,
   type FormatOptions,
+  type GenerateMode,
   type GenerateOptions,
   type MatrixCase,
   type MatrixFormat,
@@ -34,6 +36,7 @@ import {
   type ValidationResult,
   domainsForRegion,
   isDomainName,
+  isGenerateMode,
   isRegion,
   normalizeDomain,
   normalizeValidator,
@@ -70,6 +73,7 @@ export type {
   CaseCategory,
   DomainName,
   FormatOptions,
+  GenerateMode,
   GenerateOptions,
   MatrixCase,
   MatrixFormat,
@@ -78,22 +82,27 @@ export type {
   ValidationResult,
   ValidatorName,
 } from "./types.js";
+export type { FromSchemaOptions, FromSchemaOutput, SchemaFixtureCase } from "./schema/generate.js";
 export {
   DEFAULT_AS_OF,
   DEFAULT_SEED,
   DOMAIN_LABELS,
   DOMAIN_REGIONS,
   DOMAINS,
+  GENERATE_MODES,
   REGIONS,
   VALIDATORS,
   domainsForRegion,
   isDomainName,
+  isGenerateMode,
   isRegion,
   isValidatorName,
   normalizeDomain,
   normalizeValidator,
   regionForDomain,
 } from "./types.js";
+export { generateFormKiller } from "./form-killer.js";
+export { formatFromSchema, fromSchema, parseSchemaDocument } from "./schema/index.js";
 export { createRng, hashSeed, SeededRng } from "./prng.js";
 export {
   csvEscape,
@@ -148,6 +157,7 @@ interface ResolvedOptions {
   asOf: string;
   only?: CaseCategory[];
   region?: Region;
+  mode?: GenerateMode;
 }
 
 function resolveOptions(opts: GenerateOptions = {}): ResolvedOptions {
@@ -159,6 +169,12 @@ function resolveOptions(opts: GenerateOptions = {}): ResolvedOptions {
   }
   if (opts.region) {
     resolved.region = opts.region;
+  }
+  if (opts.mode) {
+    if (!isGenerateMode(opts.mode)) {
+      throw new Error(`Unknown mode: ${opts.mode}`);
+    }
+    resolved.mode = opts.mode;
   }
   return resolved;
 }
@@ -226,7 +242,7 @@ function matrixFor(domain: DomainName, resolved: ResolvedOptions): MatrixOutput 
     generatedAt: `${resolved.asOf}T00:00:00.000Z`,
     cases: filterCases(cases, resolved.only),
   };
-  return output;
+  return applyGenerateMode(output, resolved.mode);
 }
 
 export function generateMatrix(domain: string, opts: GenerateOptions = {}): MatrixOutput {
@@ -254,7 +270,7 @@ export function generateAll(opts: GenerateOptions = {}): MatrixOutput {
   if (resolved.region) {
     output.region = resolved.region;
   }
-  return output;
+  return applyGenerateMode(output, resolved.mode);
 }
 
 function fieldDomain(schemaValue: BatchSchema[string]): {

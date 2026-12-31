@@ -136,7 +136,7 @@ function handleMessage(raw: JsonRpcRequest): void {
     sendResult(raw.id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "bvakit", version: "0.1.0" },
+      serverInfo: { name: "bvakit", version: "0.2.0" },
     });
     return;
   }

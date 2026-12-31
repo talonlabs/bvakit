@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Users API
+  version: 1.0.0
+paths:
+  /users:
+    post:
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUser"
+      responses:
+        "201":
+          description: created
+  /users/{id}:
+    get:
+      operationId: getUser
+      responses:
+        "200":
+          description: ok
+components:
+  schemas:
+    CreateUser:
+      type: object
+      required:
+        - email
+        - phone
+      properties:
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          description: mobile phone
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 32
+    User:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email

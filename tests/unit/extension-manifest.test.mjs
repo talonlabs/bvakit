@@ -110,7 +110,7 @@ function listZipNames(buffer) {
 test("built extension zip artifact name is versioned and gitignored", () => {
   const gitignore = readFileSync(join(repoRoot, ".gitignore"), "utf8");
   assert.match(gitignore, /bvakit-extension-v.*\.zip|\*\.zip|apps\/extension\/\*\.zip/);
-  const zipPath = join(repoRoot, "apps", "extension", "bvakit-extension-v0.1.0.zip");
+  const zipPath = join(repoRoot, "apps", "extension", "bvakit-extension-v0.2.0.zip");
   assert.equal(existsSync(zipPath), true, "build:extension must emit the zip archive");
   const names = listZipNames(readFileSync(zipPath)).sort();
   assert.equal(names.includes("manifest.json"), true);

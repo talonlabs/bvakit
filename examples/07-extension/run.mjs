@@ -110,7 +110,8 @@ try {
   await popup.waitForSelector("h1");
   const popupText = await popup.locator("body").innerText();
   assert(popupText.includes("44010619900512507X"), "popup should show seed 42 idcard-001");
-  assert(popupText.includes("一键智能填表"), "popup should expose smart fill");
+  assert(popupText.includes("Fill Form"), "popup should expose Fill Form");
+  assert(popupText.includes("Valid"), "popup should expose the fill mode switcher");
   assert(popupText.includes("中国国内"), "popup should group China domestic domains");
 
   const form = await context.newPage();

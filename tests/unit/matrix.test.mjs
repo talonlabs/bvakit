@@ -175,7 +175,7 @@ test("generateAll concatenates every domain and respects --only filters", () => 
   const onlyValid = generateMatrix("phone", { ...OPTS, only: ["valid"] });
   assert.ok(onlyValid.cases.every((item) => item.category === "valid"));
   const security = generateMatrix("text-security", { ...OPTS, only: ["security"] });
-  assert.equal(security.cases.length, 3);
+  assert.equal(security.cases.length, 4);
 });
 
 test("same seed and asOf are byte-identical across runs", () => {

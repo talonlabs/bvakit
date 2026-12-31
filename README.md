@@ -40,8 +40,8 @@ bvakit is a QA-first test data factory. It generates equivalence-class, boundary
 Requires Node.js >= 20. Run the published CLI without installing it:
 
 ```bash
-npx --yes bvakit@0.1.0 idcard --seed 42 --as-of 2026-12-29 --format json
-npx --yes @talonlabs/bvakit@0.1.0 all --region global --seed 42 --format table
+npx --yes bvakit@0.2.0 idcard --seed 42 --as-of 2026-12-29 --format json
+npx --yes @talonlabs/bvakit@0.2.0 all --region global --seed 42 --format table
 ```
 
 `bvakit` is an alias for [`@talonlabs/bvakit`](https://www.npmjs.com/package/@talonlabs/bvakit); both install the same `bvakit` binary.
@@ -51,10 +51,10 @@ Prefer a browser? Open the live Web PWA at [talonlabs.github.io/bvakit](https://
 Install globally, or add the core library to a test project:
 
 ```bash
-npm install --global @talonlabs/bvakit@0.1.0
+npm install --global @talonlabs/bvakit@0.2.0
 bvakit phone --format sql --table qa_phones
 
-npm install --save-dev @talonlabs/bvakit-core@0.1.0
+npm install --save-dev @talonlabs/bvakit-core@0.2.0
 ```
 
 ## Architecture
@@ -81,8 +81,14 @@ The core engine turns a domain, a seed, and an as-of date into a matrix of label
 
 ```bash
 bvakit idcard --seed 42 --as-of 2026-12-29 --format json
+bvakit idcard --seed 42 --mode valid --format json
+bvakit uscc --seed 42 --mode invalid --format json
+bvakit all --mode matrix --seed 42 --format json
 bvakit all --only valid,boundary --format csv
 bvakit all --region global --seed 42 --format json
+bvakit form-killer --seed 42 --mode matrix --format json
+bvakit from-schema ./user.schema.json --seed 42 --mode matrix --format json
+bvakit from-schema ./openapi.yaml --schema CreateUser --seed 42 --mode invalid --format jsonl
 bvakit cn_plate --format json
 bvakit phone --format sql --table qa_phones
 bvakit bankcard --format playwright
@@ -96,6 +102,8 @@ Domains: `idcard`, `phone`, `bankcard`, `uscc`, `cn_plate`, `cn_travel_id`, `int
 
 Validators: `idcard`, `phone`, `bankcard`, `uscc`, `cn_plate`, `cn_travel_id`, `intl_phone`, `iban`, `swift`, `card`, `us_ssn`, `us_ein`, `eu_vat`, `email`, `ip`, `url`.
 
+`--mode valid|boundary|invalid|matrix` filters or labels a domain matrix. Omitting `--mode` keeps the historical full-matrix output so existing scripts stay byte-identical for a given `--seed`. `from-schema` defaults to `--mode valid` and accepts JSON Schema draft-07 / 2020-12 or OpenAPI 3.x (`.json`, `.yaml`, `.yml`). Select an OpenAPI schema with `--schema`, `--operation`, or `--path`. Local `$ref` values are resolved with cycle detection; remote and file-traversal `$ref` values are rejected.
+
 ### MCP
 
 `bvakit mcp` speaks JSON-RPC 2.0 on stdio (NDJSON or Content-Length). Diagnostics go to stderr only.
@@ -107,33 +115,52 @@ Validators: `idcard`, `phone`, `bankcard`, `uscc`, `cn_plate`, `cn_travel_id`, `
 ### Library
 
 ```ts
-import { generateMatrix, generateBatch, generateAll, validateValue, formatMatrix } from "@talonlabs/bvakit-core";
+import {
+  generateMatrix,
+  generateBatch,
+  generateAll,
+  generateFormKiller,
+  fromSchema,
+  validateValue,
+  formatMatrix,
+} from "@talonlabs/bvakit-core";
 
 const matrix = generateMatrix("cn_plate", { seed: 42, asOf: "2026-12-29" });
+const invalidIds = generateMatrix("idcard", { seed: 42, mode: "invalid" });
+const killers = generateFormKiller({ seed: 42, mode: "matrix" });
+const fixtures = fromSchema(
+  { type: "object", required: ["email"], properties: { email: { type: "string", format: "email" } } },
+  { seed: 42, mode: "matrix" },
+);
 const global = generateAll({ seed: 42, region: "global" });
 console.log(formatMatrix(matrix, "json"));
 console.log(validateValue("iban", matrix.cases[0]?.value ?? ""));
-console.log(global.cases.length);
+console.log(invalidIds.cases.length, killers.cases.length, fixtures.cases.length, global.cases.length);
 ```
 
 ### Web PWA and extension
 
 The static site groups the 13 domains under China domestic (CN), Global, and Universal, and restores state from the URL hash, for example `#domain=cn_plate&seed=42&asOf=2026-12-29`. The installable PWA ships a same-origin service worker, a web manifest, and local icons, and stays offline after the first load.
 
-The Chrome / Edge Manifest V3 extension fills boundary values into forms. Permissions are limited to `activeTab`, `contextMenus`, `scripting`, and `storage`, so page access is granted only for the active tab after a user gesture. Right-click an input to fill a boundary value, or use the toolbar popup to browse matrices and fill a form with `valid`, `boundary`, or `invalid` cases. Fills use the native value setter and dispatch `input` and `change` events so React, Vue, Angular, and native forms observe the update. Build it from source with `pnpm run build:extension`, or download `bvakit-extension-v0.1.0.zip` from the [v0.1.0 release](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0).
+The Chrome / Edge Manifest V3 extension fills boundary values into forms. Permissions are limited to `activeTab`, `contextMenus`, `scripting`, and `storage`, so page access is granted only for the active tab after a user gesture. Fills use the native value setter and dispatch `input` and `change` events so React, Vue, Angular, and native forms observe the update. Build it from source with `pnpm run build:extension`, or download `bvakit-extension-v0.2.0.zip` from the [v0.2.0 release](https://github.com/talonlabs/bvakit/releases/tag/v0.2.0).
+
+- Right-click any `<input>`, `<textarea>`, or `[contenteditable]` and choose **Fill Boundary Value**.
+- Open the toolbar popup to browse CN / Global / Universal matrices, copy a case, or fill the focused field.
+- Use the **Valid / Boundary / Invalid** mode switcher and **Fill Form** to write mode-aware values into detected inputs, including ID card, mobile, USCC, bank card, email, date, number, password, and generic text fields.
+- Save the current page field mapping, mode, and seed as a named preset in `chrome.storage.local`, then apply or delete that preset later.
 
 ## Proof
 
 ### Domain coverage
 
-Every domain carries a `region` tag: `cn`, `global`, or `universal`. Case counts are from `bvakit all --seed 42 --as-of 2026-12-29` on the published `@talonlabs/bvakit@0.1.0`.
+Every domain carries a `region` tag: `cn`, `global`, or `universal`. Case counts are from `bvakit all --seed 42 --as-of 2026-12-29` on `@talonlabs/bvakit@0.2.0`.
 
 | Region | Domain | Cases | Coverage |
 | --- | --- | ---: | --- |
-| `cn` | `idcard` | 15 | GB 11643-1999 ID cards, as-of-locked 18/60/65 ages, leap-day `asOf` |
-| `cn` | `phone` | 15 | Mainland mobile prefixes, MVNO, number portability, `+86` formatting |
+| `cn` | `idcard` | 22 | GB 11643-1999 ID cards, as-of-locked 18/60/65 ages, leap-day `asOf` |
+| `cn` | `phone` | 18 | Mainland mobile prefixes, MVNO, number portability, `+86` formatting |
 | `cn` | `bankcard` | 13 | ISO/IEC 7812 Luhn 16/19 digit UnionPay-style test BINs |
-| `cn` | `uscc` | 12 | GB 32100-2015 unified social credit codes |
+| `cn` | `uscc` | 13 | GB 32100-2015 unified social credit codes |
 | `cn` | `cn_plate` | 24 | GA 36 blue and new-energy plates, cross-border, embassy, and police plates, plus `validateCnPlate` |
 | `cn` | `cn_travel_id` | 16 | Mainland travel permits, Taiwan compatriot permits, residence permits, E/G passports, plus `validateCnTravelId` |
 | `global` | `intl_phone` | 14 | E.164 US/UK/JP/DE/SG/AU, plus `validateIntlPhone` |
@@ -142,10 +169,10 @@ Every domain carries a `region` tag: `cn`, `global`, or `universal`. Case counts
 | `global` | `web_net` | 22 | Email, IPv4, IPv6, URL, plus `validateEmail` / `validateIp` / `validateUrl` |
 | `global` | `i18n_locale` | 18 | ISO 4217 precision, RTL/BiDi, case-fold, NFC/NFD traps |
 | `universal` | `finance-time` | 15 | CNY fen, IEEE floating-point traps, leap day, time zone and DST edges |
-| `universal` | `text-security` | 16 | Empty, CJK, ZWJ, zero-width, and length edges; XSS/SQLi/path probes for authorized testing only |
-| | **Total** | **216** | 69 valid, 76 boundary, 68 invalid, 3 security |
+| `universal` | `text-security` | 20 | Empty, CJK, ZWJ, zero-width, and length edges; XSS/SQLi/path probes for authorized testing only |
+| | **Total** | **231** | 69 valid, 84 boundary, 74 invalid, 4 security |
 
-The [v0.1.0 release notes](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0) describe "209 boundary cases". The published CLI reports 216 cases in total across all four categories, of which 76 are in the `boundary` category.
+The [v0.1.0 release notes](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0) describe "209 boundary cases". The published `0.1.0` CLI reports 216 cases in total across all four categories, of which 76 are in the `boundary` category. `0.2.0` reports 231 cases, of which 84 are in the `boundary` category.
 
 ### Reproducibility and demos
 

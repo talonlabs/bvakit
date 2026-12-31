@@ -1,6 +1,6 @@
 {
   "name": "@talonlabs/bvakit-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency QA matrix generator: equivalence class, boundary value, negative cases, and seedable synthetic test data",
   "license": "MIT",
   "type": "module",
