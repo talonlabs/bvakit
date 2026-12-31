@@ -1,79 +1,83 @@
-# bvakit
+<div align="center">
 
-**QA-first Equivalence Class, Boundary Value, Negative Case & Seedable Test Data Factory**  
-面向中文 QA / SDET 与出海业务的等价类、边界值、反例与可复现测试数据工厂：中国国内 + 全球海外边界值矩阵。
+<p><a href="https://github.com/talonlabs"><img alt="Talon Labs" src="https://raw.githubusercontent.com/talonlabs/.github/main/assets/talonlabs-logo.png" width="32" height="32" align="absmiddle"> &nbsp;<b>TALON LABS</b></a></p>
 
-- 100% algorithmically synthesized data — **zero real PII**
-- Deterministic seeded PRNG (never `Math.random()`)
-- Independent reverse validators for GB 11643-1999, GA 36 plates, mainland mobile, ISO/IEC 7812 Luhn, GB 32100-2015, E.164, ISO 13616 IBAN, ISO 9362 SWIFT, SSA SSN, IRS EIN, EU VAT, RFC 5322 email, IPv4/IPv6, and HTTP(S) URLs
-- CLI + local stdio MCP + zero-backend static Web UI
-- MIT License · Node.js >= 20 · TypeScript strict · pnpm workspace
-- `packages/core` has **0 runtime dependencies**
+<h1>bvakit</h1>
 
-## Try it
+<p><b>Seeded equivalence-class, boundary-value, and negative test data for Chinese and global QA.</b></p>
 
-[Open the live Web PWA](https://talonlabs.github.io/bvakit/) · [npm](https://www.npmjs.com/package/@talonlabs/bvakit)
+<p>
+  <a href="https://www.npmjs.com/package/@talonlabs/bvakit"><img alt="npm version" src="https://img.shields.io/npm/v/@talonlabs/bvakit?style=flat-square&amp;labelColor=24292f&amp;color=6D6AFE"></a>
+  <a href="https://github.com/talonlabs/bvakit/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/talonlabs/bvakit/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=24292f"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-57606a?style=flat-square&amp;labelColor=24292f"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/language-TypeScript-57606a?style=flat-square&amp;labelColor=24292f">
+  <img alt="Node.js &gt;= 20" src="https://img.shields.io/badge/Node.js-%3E%3D%2020-57606a?style=flat-square&amp;labelColor=24292f">
+</p>
 
-Run the published CLI:
+<p>
+  <a href="#quickstart">Quickstart</a> &nbsp;&middot;&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#proof">Proof</a> &nbsp;&middot;&nbsp;
+  <a href="#documentation">Docs</a> &nbsp;&middot;&nbsp;
+  <a href="#packages">Packages</a>
+</p>
+</div>
 
-~~~bash
-npx --yes bvakit@0.1.0 idcard --seed 42 --format json
-~~~
+<p align="center">
+  <img src="docs/assets/pwa-hero.png" alt="bvakit Web PWA showing a seeded boundary-value matrix with domain, region, seed, and as-of controls" width="840">
+  <br>
+  <sub>The bvakit Web PWA: 13 domains grouped by region, generated locally in the browser from a fixed seed and as-of date. <a href="https://talonlabs.github.io/bvakit/">Open the live PWA</a>.</sub>
+</p>
 
-在线试用：[bvakit Web PWA](https://talonlabs.github.io/bvakit/)
-
-## Packages
-
-| Package | Role |
-| --- | --- |
-| `@talonlabs/bvakit-core` | Zero runtime dependency matrix engine |
-| `@talonlabs/bvakit` | CLI (`bvakit`) and `bvakit mcp` |
-| `@talonlabs/bvakit-web` | Vite static site (`apps/web`) |
-| `@talonlabs/bvakit-extension` | Chrome / Edge Manifest V3 QA filler (`apps/extension`) |
-
-## Domain coverage
-
-Every domain carries a `region` tag: `cn`, `global`, or `universal`.
-
-| Region | Domain | Coverage |
+| Deterministic by construction | Independent reverse validators | Four surfaces, one engine |
 | --- | --- | --- |
-| 中国国内 `cn` | `idcard` | GB 11643-1999 ID cards, asOf-locked 18/60/65 ages, leap-day `asOf` |
-| 中国国内 `cn` | `phone` | Mainland mobile prefixes, MVNO, MNP, `+86` formatting |
-| 中国国内 `cn` | `bankcard` | ISO/IEC 7812 Luhn 16/19 digit UnionPay-style test BINs |
-| 中国国内 `cn` | `uscc` | GB 32100-2015 unified social credit codes |
-| 中国国内 `cn` | `cn_plate` | GA 36 blue / NEV / 粤Z 港澳 / 使领 / 警 plates + `validateCnPlate` |
-| 中国国内 `cn` | `cn_travel_id` | 回乡证、台胞证、港澳台居住证、E/G 护照 + `validateCnTravelId` |
-| 海外出海 `global` | `intl_phone` | E.164 US/UK/JP/DE/SG/AU + `validateIntlPhone` |
-| 海外出海 `global` | `intl_payment` | Visa/MC/Amex/JCB, IBAN DE/GB/FR/NL, SWIFT 8/11 + `validateIban` / `validateSwift` |
-| 海外出海 `global` | `intl_tax_id` | US SSN, US EIN, EU VAT DE/FR/NL + `validateUsSsn` / `validateUsEin` / `validateEuVat` |
-| 海外出海 `global` | `web_net` | Email, IPv4, IPv6, URL + `validateEmail` / `validateIp` / `validateUrl` |
-| 海外出海 `global` | `i18n_locale` | ISO 4217 precision, RTL/BiDi, case-fold, NFC/NFD traps |
-| 通用与安全 `universal` | `finance-time` | CNY fen, IEEE traps, leap day, TZ/DST |
-| 通用与安全 `universal` | `text-security` | Empty/CJK/ZWJ/zero-width/length, authorized XSS/SQLi/path probes |
+| A seeded PRNG (never `Math.random()`) plus an explicit `--as-of` date. The same `--seed` and `--as-of` always produce byte-identical matrices. | Validators re-check generated and user-supplied values against GB 11643-1999, GA 36, GB 32100-2015, ISO/IEC 7812 Luhn, E.164, ISO 13616 IBAN, ISO 9362 SWIFT, SSA SSN, IRS EIN, EU VAT, RFC 5322 email, IP, and URL rules. | CLI, local stdio MCP server, installable zero-backend Web PWA, and a Chrome / Edge Manifest V3 extension, all backed by `@talonlabs/bvakit-core` with 0 runtime dependencies. |
 
-## Quick start
+bvakit is a QA-first test data factory. It generates equivalence-class, boundary-value, negative, and security cases across 13 domains for Chinese domestic and global products. Every value is algorithmically synthesized, so generated data contains **zero real personal information**.
+
+## Quickstart
+
+Requires Node.js >= 20. Run the published CLI without installing it:
 
 ```bash
-pnpm install
-pnpm build
-pnpm test
+npx --yes bvakit@0.1.0 idcard --seed 42 --as-of 2026-12-29 --format json
+npx --yes @talonlabs/bvakit@0.1.0 all --region global --seed 42 --format table
 ```
 
-## Usage demos
+`bvakit` is an alias for [`@talonlabs/bvakit`](https://www.npmjs.com/package/@talonlabs/bvakit); both install the same `bvakit` binary.
 
-Runnable demos live in [`examples/`](examples/README.md). They cover CLI generation for a China domestic domain and a global domain, seeded reproducibility, Playwright / CSV / SQL export, the offline PWA, and the Chrome / Edge extension. All values are synthetic.
+Prefer a browser? Open the live Web PWA at [talonlabs.github.io/bvakit](https://talonlabs.github.io/bvakit/). It computes everything locally and makes no backend requests.
 
-用法演示见 [`examples/`](examples/README.md)。
+Install globally, or add the core library to a test project:
 
 ```bash
-pnpm install
-pnpm exec playwright install chromium
-pnpm build
-pnpm run build:extension
-node examples/run-all.mjs
+npm install --global @talonlabs/bvakit@0.1.0
+bvakit phone --format sql --table qa_phones
+
+npm install --save-dev @talonlabs/bvakit-core@0.1.0
 ```
 
-## CLI
+## Architecture
+
+```mermaid
+flowchart LR
+    Input["Seed + as-of date<br/>domain or region"] --> Core["Matrix engine<br/>@talonlabs/bvakit-core"]
+    Core --> Matrix["Equivalence, boundary,<br/>negative, security cases"]
+    Matrix --> CLI["CLI<br/>table / json / csv / sql / playwright"]
+    Matrix --> MCP["stdio MCP<br/>bvakit mcp"]
+    Matrix --> PWA["Web PWA<br/>local browser compute"]
+    Matrix --> Ext["Chrome / Edge extension<br/>fill boundary values"]
+    Validators["Reverse validators<br/>validateValue()"] -.->|"check generated or user values"| Matrix
+
+    classDef base fill:#f6f8fa,stroke:#57606a,color:#1f2328;
+    classDef core fill:#24292f,stroke:#24292f,color:#ffffff;
+    class Input,Matrix,CLI,MCP,PWA,Ext,Validators base;
+    class Core core;
+```
+
+The core engine turns a domain, a seed, and an as-of date into a matrix of labeled cases. Each case records its region, category (`valid`, `boundary`, `invalid`, or `security`), expected validity, and the rule it exercises. Formatters render the same matrix as a table, JSON, CSV, SQL, or a Playwright fixture.
+
+### CLI
 
 ```bash
 bvakit idcard --seed 42 --as-of 2026-12-29 --format json
@@ -83,7 +87,6 @@ bvakit cn_plate --format json
 bvakit phone --format sql --table qa_phones
 bvakit bankcard --format playwright
 bvakit validate idcard 110101199003078515
-bvakit validate cn_plate 京A12345 --format json
 bvakit validate iban "DE89 3704 0044 0532 0130 00"
 bvakit validate email qa+bva.test@example.com
 bvakit mcp
@@ -93,80 +96,15 @@ Domains: `idcard`, `phone`, `bankcard`, `uscc`, `cn_plate`, `cn_travel_id`, `int
 
 Validators: `idcard`, `phone`, `bankcard`, `uscc`, `cn_plate`, `cn_travel_id`, `intl_phone`, `iban`, `swift`, `card`, `us_ssn`, `us_ein`, `eu_vat`, `email`, `ip`, `url`.
 
-The same `--seed` and `--as-of` always produce byte-identical matrices, including under `TZ=UTC` and `TZ=Asia/Shanghai`.
-
-Leap-day `asOf` handling: on `2028-02-29`, a person born `2010-03-01` turns 18 on `2028-03-01`, while `2010-02-28` already turned 18 on `2028-02-28`. There is no civil date exactly 18 years before `2028-02-29`.
-
-## MCP
+### MCP
 
 `bvakit mcp` speaks JSON-RPC 2.0 on stdio (NDJSON or Content-Length). Diagnostics go to stderr only.
-
-Tools:
 
 - `bva_generate_matrix` (`domain`, optional `region`)
 - `bva_generate_batch`
 - `bva_validate`
 
-## Web UI
-
-```bash
-pnpm --filter @talonlabs/bvakit-web build
-pnpm --filter @talonlabs/bvakit-web preview
-```
-
-The static site groups 13 domains under **中国国内 (CN)**, **海外出海 (Global)**, and **通用与安全 (Universal)**, and restores state from the URL hash, for example:
-
-```text
-#domain=cn_plate&seed=42&asOf=2026-12-29
-```
-
-Privacy footer: **100% 本地浏览器计算 · 零后端请求 · 零真实个人信息**
-
-### Install the Web PWA
-
-After `pnpm --filter @talonlabs/bvakit-web build` (or `pnpm build`), serve `apps/web/dist` over HTTP, for example:
-
-```bash
-pnpm --filter @talonlabs/bvakit-web preview
-```
-
-In Chrome or Edge, open the preview URL and use **Install bvakit** / **Install app**. The installable PWA ships a same-origin service worker, a web manifest, and local icons. It stays offline after the first load with a precached, network-first HTML service worker and makes **0 external network requests**.
-
-## Chrome / Edge extension
-
-```bash
-pnpm run build:extension
-```
-
-This writes an unpacked Manifest V3 build to `apps/extension/dist` and a release zip at `apps/extension/bvakit-extension-v0.1.0.zip` (gitignored).
-
-Load it locally:
-
-1. Open `chrome://extensions` or `edge://extensions`
-2. Enable **Developer mode**
-3. Click **Load unpacked**
-4. Select `apps/extension/dist`
-
-Permissions are limited to `activeTab`, `contextMenus`, `scripting`, and `storage`, so Chrome and Edge grant page access only for the active tab after a user gesture.
-
-- Right-click any `<input>`, `<textarea>`, or `[contenteditable]` and choose **bvakit 填入边界值 / Fill Boundary Value**
-- Open the toolbar popup to browse CN / Global / Universal matrices, copy a case, fill the focused field, or run **一键智能填表** (`valid` / `boundary` / `invalid`)
-
-Fills use the native `HTMLInputElement` / `HTMLTextAreaElement` value setter and bubble `input` + `change` events so React, Vue, Angular, and native forms observe the update.
-
-## Boundary examples
-
-- ID card age gates locked to `asOf` (default `2026-12-29`): day before / exact / day after 18th birthday, exact 60th and 65th, leap day `2000-02-29`, leap-day `asOf` `2028-02-29`, legacy 15-digit.
-- Phone: CMCC / CUCC / CTCC / CBN `192`, MVNO `170/171/165`, MNP `carrierOverride`, `+86` / spaces / hyphens.
-- Bank card: Luhn-valid 16/19 digit test BINs and 4-digit grouping.
-- USCC: enterprise `91`, sole proprietor `92`, charset edges `Y/W/U`.
-- CN plates: `京A` / `粤B` blue, `沪AD` / `京AF` NEV, `粤Z…港`, `使` / `领` / `警`, middle dot `·`.
-- Travel IDs: `H`/`M` + 8/10, 台胞证 8 digits, residence permits `810000/820000/830000`.
-- International: E.164 max 15, IBAN Mod-97, SWIFT 8/11, SSA-invalid SSN areas, 0/2/3 decimal currencies, NFC vs NFD `café`.
-- Money & time: `0.01`, `-0.01`, `0.1+0.2`, leap day, year rollover, UTC+8/UTC crossing, America/New_York DST gap.
-- Text: empty, rare CJK, ZWJ emoji, zero-width, exact lengths, authorized-testing-only XSS/SQLi/path probes.
-
-## Library
+### Library
 
 ```ts
 import { generateMatrix, generateBatch, generateAll, validateValue, formatMatrix } from "@talonlabs/bvakit-core";
@@ -178,9 +116,79 @@ console.log(validateValue("iban", matrix.cases[0]?.value ?? ""));
 console.log(global.cases.length);
 ```
 
-## Scripts
+### Web PWA and extension
+
+The static site groups the 13 domains under China domestic (CN), Global, and Universal, and restores state from the URL hash, for example `#domain=cn_plate&seed=42&asOf=2026-12-29`. The installable PWA ships a same-origin service worker, a web manifest, and local icons, and stays offline after the first load.
+
+The Chrome / Edge Manifest V3 extension fills boundary values into forms. Permissions are limited to `activeTab`, `contextMenus`, `scripting`, and `storage`, so page access is granted only for the active tab after a user gesture. Right-click an input to fill a boundary value, or use the toolbar popup to browse matrices and fill a form with `valid`, `boundary`, or `invalid` cases. Fills use the native value setter and dispatch `input` and `change` events so React, Vue, Angular, and native forms observe the update. Build it from source with `pnpm run build:extension`, or download `bvakit-extension-v0.1.0.zip` from the [v0.1.0 release](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0).
+
+## Proof
+
+### Domain coverage
+
+Every domain carries a `region` tag: `cn`, `global`, or `universal`. Case counts are from `bvakit all --seed 42 --as-of 2026-12-29` on the published `@talonlabs/bvakit@0.1.0`.
+
+| Region | Domain | Cases | Coverage |
+| --- | --- | ---: | --- |
+| `cn` | `idcard` | 15 | GB 11643-1999 ID cards, as-of-locked 18/60/65 ages, leap-day `asOf` |
+| `cn` | `phone` | 15 | Mainland mobile prefixes, MVNO, number portability, `+86` formatting |
+| `cn` | `bankcard` | 13 | ISO/IEC 7812 Luhn 16/19 digit UnionPay-style test BINs |
+| `cn` | `uscc` | 12 | GB 32100-2015 unified social credit codes |
+| `cn` | `cn_plate` | 24 | GA 36 blue and new-energy plates, cross-border, embassy, and police plates, plus `validateCnPlate` |
+| `cn` | `cn_travel_id` | 16 | Mainland travel permits, Taiwan compatriot permits, residence permits, E/G passports, plus `validateCnTravelId` |
+| `global` | `intl_phone` | 14 | E.164 US/UK/JP/DE/SG/AU, plus `validateIntlPhone` |
+| `global` | `intl_payment` | 21 | Visa/MC/Amex/JCB, IBAN DE/GB/FR/NL, SWIFT 8/11, plus `validateIban` / `validateSwift` |
+| `global` | `intl_tax_id` | 15 | US SSN, US EIN, EU VAT DE/FR/NL, plus `validateUsSsn` / `validateUsEin` / `validateEuVat` |
+| `global` | `web_net` | 22 | Email, IPv4, IPv6, URL, plus `validateEmail` / `validateIp` / `validateUrl` |
+| `global` | `i18n_locale` | 18 | ISO 4217 precision, RTL/BiDi, case-fold, NFC/NFD traps |
+| `universal` | `finance-time` | 15 | CNY fen, IEEE floating-point traps, leap day, time zone and DST edges |
+| `universal` | `text-security` | 16 | Empty, CJK, ZWJ, zero-width, and length edges; XSS/SQLi/path probes for authorized testing only |
+| | **Total** | **216** | 69 valid, 76 boundary, 68 invalid, 3 security |
+
+The [v0.1.0 release notes](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0) describe "209 boundary cases". The published CLI reports 216 cases in total across all four categories, of which 76 are in the `boundary` category.
+
+### Reproducibility and demos
+
+- The same `--seed` and `--as-of` always produce byte-identical matrices, including under `TZ=UTC` and `TZ=Asia/Shanghai`.
+- Leap-day `asOf` handling: on `2028-02-29`, a person born `2010-03-01` turns 18 on `2028-03-01`, while `2010-02-28` already turned 18 on `2028-02-28`. There is no civil date exactly 18 years before `2028-02-29`.
+- Security probes in `text-security` are intended **only for systems you own or are authorized to test**.
+
+Seven runnable offline demos live in [`examples/`](examples/README.md). They generate synthetic data only.
+
+| Demo | What it shows |
+| --- | --- |
+| [01-cli-cn-idcard](examples/01-cli-cn-idcard/README.md) | CLI generation for the China domestic `idcard` domain, plus `validate` |
+| [02-cli-global-payment](examples/02-cli-global-payment/README.md) | CLI generation for the global `intl_payment` domain and `--region global` |
+| [03-seeded-reproducibility](examples/03-seeded-reproducibility/README.md) | The same `--seed` and `--as-of` always emit the same matrix |
+| [04-playwright-fixture](examples/04-playwright-fixture/README.md) | Export a Playwright fixture and consume it in a test workflow |
+| [05-csv-sql-export](examples/05-csv-sql-export/README.md) | Export CSV/SQL and load the SQL into a local table |
+| [06-pwa](examples/06-pwa/README.md) | Use the offline Web PWA: hash URL, export, service worker |
+| [07-extension](examples/07-extension/README.md) | Load the Chrome/Edge extension and fill a local form |
+
+## Documentation
+
+- [Usage demos](examples/README.md)
+- [Live Web PWA](https://talonlabs.github.io/bvakit/)
+- [v0.1.0 release](https://github.com/talonlabs/bvakit/releases/tag/v0.1.0)
+- [`@talonlabs/bvakit-core` on npm](https://www.npmjs.com/package/@talonlabs/bvakit-core)
+- [`bvakit` alias on npm](https://www.npmjs.com/package/bvakit)
+
+## Packages
+
+| Package | Published | Role |
+| --- | --- | --- |
+| [`@talonlabs/bvakit-core`](packages/core/README.md) | [npm](https://www.npmjs.com/package/@talonlabs/bvakit-core) | Zero runtime dependency matrix engine and validators |
+| [`@talonlabs/bvakit`](packages/cli/README.md) | [npm](https://www.npmjs.com/package/@talonlabs/bvakit) | CLI (`bvakit`) and `bvakit mcp` |
+| [`bvakit`](https://www.npmjs.com/package/bvakit) | [npm](https://www.npmjs.com/package/bvakit) | Alias for `@talonlabs/bvakit` |
+| `@talonlabs/bvakit-web` | Source only | Vite static site (`apps/web`), deployed as the live PWA |
+| `@talonlabs/bvakit-extension` | Source and release zip | Chrome / Edge Manifest V3 QA filler (`apps/extension`) |
+
+### Development
+
+From the repository root, with pnpm 10:
 
 ```bash
+pnpm install
 pnpm lint
 pnpm typecheck
 pnpm build
@@ -190,15 +198,22 @@ pnpm run build:extension
 pnpm run check:pack
 ```
 
+To run every demo from a clone:
+
+```bash
+pnpm exec playwright install chromium
+pnpm build
+pnpm run build:extension
+node examples/run-all.mjs
+```
+
 ## License
 
-MIT © Talon Labs Contributors
+[MIT](LICENSE). Maintained by Talon Labs Contributors.
 
 ## Brand & Trademark Notice
 
 The source code and documentation in this repository are licensed under the MIT License. The **Talon Labs** name, logos, and brand visual assets are reserved. They may not be used to imply official endorsement or for unauthorized commercial promotion. Ordinary linking and attribution are welcome.
-
-本仓库的源代码与文档以 MIT 许可证授权。**Talon Labs** 名称、标识与品牌视觉资产予以保留，不得用于暗示官方背书或未经授权的商业推广。欢迎正常链接与署名引用。
 
 ---
 
@@ -206,6 +221,11 @@ The source code and documentation in this repository are licensed under the MIT 
 
 Deterministic QA & Verification Infrastructure for Software and AI Agents.
 
-[RIFT](https://github.com/talonlabs/rift) | [VTB](https://github.com/talonlabs/vtb-middleware) | [TraceProof](https://github.com/talonlabs/traceproof)
+| Project | What it does | Install |
+| --- | --- | --- |
+| [RIFT](https://github.com/talonlabs/rift) | AI explores missing end-to-end test paths; humans confirm; compiled regressions run with zero LLM calls. | [`@talonlabs/rift`](https://www.npmjs.com/package/@talonlabs/rift) |
+| [VTB](https://github.com/talonlabs/vtb-middleware) | Turns streaming English and Chinese voice commands into confidence-gated browser actions for Playwright, CDP, and Agent Browser. | [`@talonlabs/sdk`](https://www.npmjs.com/package/@talonlabs/sdk) &middot; [`@talonlabs/mcp`](https://www.npmjs.com/package/@talonlabs/mcp) |
+| [bvakit](https://github.com/talonlabs/bvakit) | Seeded equivalence-class, boundary-value, and negative test data across Chinese and global domains. | [`@talonlabs/bvakit`](https://www.npmjs.com/package/@talonlabs/bvakit) &middot; [Web PWA](https://talonlabs.github.io/bvakit/) |
+| [TraceProof](https://github.com/talonlabs/traceproof) | Deterministic 4-layer QA SOP and CI verification for AI agents and MCP servers. | [`@talonlabs/traceproof`](https://www.npmjs.com/package/@talonlabs/traceproof) |
 
 [All Talon Labs projects](https://github.com/talonlabs) | [X](https://x.com/TalonLabsx) | [Juejin](https://juejin.cn/user/3198905484062489)
